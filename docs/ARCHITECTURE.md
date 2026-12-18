@@ -6,8 +6,8 @@ A LangChain Tools Agent wired to 10 tools that together give Claude full coverag
 
 Two main workflows share the same 9 sub-workflows:
 
-- **`01-main-firecrawl-agent`** — Chat Trigger, conversational UX.
-- **`02-webhook-firecrawl-agent`** — POST webhook, programmatic JSON responses (optional output schema).
+- **`01-main-firecrawl-agent`**: Chat Trigger, conversational UX.
+- **`02-webhook-firecrawl-agent`**: POST webhook, programmatic JSON responses (optional output schema).
 
 ## The loop
 
@@ -21,7 +21,7 @@ User message ─► Tools Agent (Claude Sonnet 4.6, maxIterations 12)
                                    │
                                    ├── search_web          (sub 04)
                                    ├── map_site            (sub 05)
-                                   ├── scrape_url          (sub 03 — 24h cache)
+                                   ├── scrape_url          (sub 03: 24h cache)
                                    ├── batch_scrape        (sub 07)
                                    ├── crawl_site          (sub 06)
                                    ├── extract_data        (sub 08)
@@ -35,14 +35,14 @@ User message ─► Tools Agent (Claude Sonnet 4.6, maxIterations 12)
 
 Every sub-workflow follows the same six-stage shape:
 
-1. **Trigger** — `executeWorkflowTrigger` with `inputSource: passthrough`. Receives primitives declared in the parent agent's `workflowInputs.schema`.
-2. **Prep** — Code node that validates inputs, enforces hard caps (e.g. max 25 URLs on batch_scrape, max 50 pages on crawl_site), normalizes types, and computes derived values (e.g. `url_hash` for cache).
-3. **Cache lookup** — for `scrape_url` only, Postgres SELECT on `firecrawl_scrape_cache` with a 24h TTL.
-4. **Firecrawl call** — HTTP Request to `api.firecrawl.dev/v1/*` authenticated via the shared `Firecrawl API` credential (HTTP Header Auth, `Authorization: Bearer fc-…`). Async ops (`crawl`, `batch/scrape`, `extract`) do a Wait + Poll dance with 2 poll attempts.
-5. **Shape + validate** — Code node extracts the response payload, caps text lengths (50K chars for scrape, 12K per page for crawl), and runs lightweight JSON Schema validation where applicable (extract_data only).
-6. **Ledger + cache write** — Postgres INSERTs into `firecrawl_credit_ledger` (always) and `firecrawl_scrape_cache` (for scrape ops). Both routes end at a Set node that returns a flat, agent-friendly JSON shape.
+1. **Trigger**: `executeWorkflowTrigger` with `inputSource: passthrough`. Receives primitives declared in the parent agent's `workflowInputs.schema`.
+2. **Prep**: Code node that validates inputs, enforces hard caps (e.g. max 25 URLs on batch_scrape, max 50 pages on crawl_site), normalizes types, and computes derived values (e.g. `url_hash` for cache).
+3. **Cache lookup**: for `scrape_url` only, Postgres SELECT on `firecrawl_scrape_cache` with a 24h TTL.
+4. **Firecrawl call**: HTTP Request to `api.firecrawl.dev/v1/*` authenticated via the shared `Firecrawl API` credential (HTTP Header Auth, `Authorization: Bearer fc-…`). Async ops (`crawl`, `batch/scrape`, `extract`) do a Wait + Poll dance with 2 poll attempts.
+5. **Shape + validate**: Code node extracts the response payload, caps text lengths (50K chars for scrape, 12K per page for crawl), and runs lightweight JSON Schema validation where applicable (extract_data only).
+6. **Ledger + cache write**: Postgres INSERTs into `firecrawl_credit_ledger` (always) and `firecrawl_scrape_cache` (for scrape ops). Both routes end at a Set node that returns a flat, agent-friendly JSON shape.
 
-This is the same shape the catalog's Supabase and Power BI templates follow — only the external API and the cache table differ.
+This is the same shape the catalog's Supabase and Power BI templates follow, only the external API and the cache table differ.
 
 ## Tool-by-tool walkthrough
 
@@ -53,32 +53,32 @@ Single URL, 1 credit. Pipeline: `Prep + Hash URL → Cache Lookup → IF Cache H
 Firecrawl `/search`, 2 credits per 10 results (plus 1 per result if `scrape_results: true`). Returns ranked title/url/description and optional markdown. `limit` hard-capped to 20.
 
 ### map_site (sub 05)
-Firecrawl `/map`, 1 credit flat. Returns up to 5000 URLs (hard-capped) with optional keyword filter. The cheapest way to scope a site — always use this before crawl_site or batch_scrape.
+Firecrawl `/map`, 1 credit flat. Returns up to 5000 URLs (hard-capped) with optional keyword filter. The cheapest way to scope a site, always use this before crawl_site or batch_scrape.
 
 ### crawl_site (sub 06)
-Firecrawl `/crawl` (async), 1 credit per scraped page. Hard caps: **max 50 pages, max depth 3**. Enforced in the Prep Code node, not just the prompt — an LLM going off-script still can't exceed them. Polling: wait 10s → GET → if not completed, wait 30s → GET. Returns whatever is ready with a `complete: false` note if still running.
+Firecrawl `/crawl` (async), 1 credit per scraped page. Hard caps: **max 50 pages, max depth 3**. Enforced in the Prep Code node, not just the prompt, an LLM going off-script still can't exceed them. Polling: wait 10s → GET → if not completed, wait 30s → GET. Returns whatever is ready with a `complete: false` note if still running.
 
 ### batch_scrape (sub 07)
-Firecrawl `/batch/scrape` (async), 1 credit per successful URL. Hard cap: **25 URLs**. Same wait-and-poll pattern as crawl (15s + 20s). Dedupes URLs before submitting. Intended as the destination for filtered `map_site` output — this is how you get efficient "scrape only the pages that matter" behavior.
+Firecrawl `/batch/scrape` (async), 1 credit per successful URL. Hard cap: **25 URLs**. Same wait-and-poll pattern as crawl (15s + 20s). Dedupes URLs before submitting. Intended as the destination for filtered `map_site` output, this is how you get efficient "scrape only the pages that matter" behavior.
 
 ### extract_data (sub 08)
 Firecrawl `/extract` (async, LLM-backed), **5 credits per URL**. Hard cap: 10 URLs per call. Supports either a natural-language `prompt` or a full JSON Schema. Performs lightweight schema validation after the response arrives and returns `schema_valid` + `validation_errors` so the agent can retry with a tighter schema.
 
 ### firecrawl_autopilot (sub 09)
-Firecrawl `/agent` sync mode. Hands off the goal entirely — Firecrawl's own server-side agent navigates, scrapes, and returns results. Variable credit cost (5-30 typical). Intended for multi-page tasks where the site structure isn't known upfront.
+Firecrawl `/agent` sync mode. Hands off the goal entirely, Firecrawl's own server-side agent navigates, scrapes, and returns results. Variable credit cost (5-30 typical). Intended for multi-page tasks where the site structure isn't known upfront.
 
 ### browser_session (sub 10)
-Firecrawl `/sandbox/*`. Four actions routed via a single Code node: `create` (opens a session, returns id), `execute` (runs JS/python/bash in the session, returns output + optional screenshot), `delete` (closes — the system prompt reminds the agent to always call this), `list` (lists active sessions). Needed for login-gated or heavy-JS sites.
+Firecrawl `/sandbox/*`. Four actions routed via a single Code node: `create` (opens a session, returns id), `execute` (runs JS/python/bash in the session, returns output + optional screenshot), `delete` (closes, the system prompt reminds the agent to always call this), `list` (lists active sessions). Needed for login-gated or heavy-JS sites.
 
 ### check_credits (sub 11)
-Pure Postgres read — **0 credits**. Aggregates `firecrawl_credit_ledger` for the current session, returns:
-- `spent_this_session` — integer
-- `remaining_budget` — `credit_cap - spent`
-- `over_budget` — boolean
-- `near_cap` — true when <20% remaining
-- `by_operation` — `{ "scrape": 5, "map": 1, ... }`
-- `recent_calls` — last 10
-- `advice` — a human-readable line the LLM can lift into the user-facing observations section
+Pure Postgres read: **0 credits**. Aggregates `firecrawl_credit_ledger` for the current session, returns:
+- `spent_this_session`: integer
+- `remaining_budget`: `credit_cap - spent`
+- `over_budget`: boolean
+- `near_cap`: true when <20% remaining
+- `by_operation`: `{ "scrape": 5, "map": 1, ... }`
+- `recent_calls`: last 10
+- `advice`: a human-readable line the LLM can lift into the user-facing observations section
 
 The system prompt instructs the agent to call this every 5 tool calls and before any crawl/batch/extract. When `over_budget` or `near_cap` comes back, the agent stops initiating new expensive ops and summarizes.
 
@@ -115,11 +115,11 @@ These are the behaviors that separate this template from the other ~11 Firecrawl
 
 A deliberate departure from the catalog's data-analyst templates (Supabase, Power BI), which embed a chart in 80% of responses. Web research is text-dominant and evidence-first, so the format is:
 
-1. **Bold headline** — one-sentence key finding with the most important numbers, each number carrying an inline citation
-2. **Summary** — 2-4 paragraphs, every factual claim `[n]`-cited
-3. **Evidence table** — `Finding | Source | Confidence` (high/medium/low)
-4. **Sources** — numbered list, one line per source: `[n] Title — URL (scraped YYYY-MM-DD)`
-5. **Observations** — 2-4 non-obvious bullets, including a credit-usage line
+1. **Bold headline**: one-sentence key finding with the most important numbers, each number carrying an inline citation
+2. **Summary**: 2-4 paragraphs, every factual claim `[n]`-cited
+3. **Evidence table**: `Finding | Source | Confidence` (high/medium/low)
+4. **Sources**: numbered list, one line per source: `[n] Title: URL (scraped YYYY-MM-DD)`
+5. **Observations**: 2-4 non-obvious bullets, including a credit-usage line
 
 The webhook variant produces the same content as a JSON object with keys `headline`, `summary`, `evidence[]`, `sources[]`, `observations[]`, `credits_used_this_request`, unless the caller supplied an `output_schema` to override.
 
@@ -133,27 +133,27 @@ Four Postgres tables (all created by `sql/01-setup.sql`):
 | `firecrawl_credit_ledger` | One row per Firecrawl call + credit cost | Every sub-workflow | `check_credits` + analytics views |
 | `firecrawl_scrape_cache` | 24h TTL scrape cache | sub 03 + sub 07 | sub 03 |
 | `firecrawl_allowed_domains` | Optional domain allowlist (empty = allow all) | Operator (SQL) | sub 03 (guard before call) |
-| `firecrawl_sources` | Audit trail of cited URLs (manual — the agent can write here) | Optional | Operator |
+| `firecrawl_sources` | Audit trail of cited URLs (manual, the agent can write here) | Optional | Operator |
 
 The `02-demo-data.sql` file adds two views: `v_firecrawl_session_spend` (spend grouped by operation) and `v_firecrawl_session_totals` (per-session rollup). Useful for dashboards outside n8n.
 
 ## Memory
 
-Same pattern as the rest of the catalog: Postgres Chat Memory with `sessionIdKey` bound to the Chat Trigger's auto-generated `sessionId`, 20-message window. The webhook variant runs without persistent memory — each POST is its own session (or the caller supplies a stable `session_id` to stitch requests together).
+Same pattern as the rest of the catalog: Postgres Chat Memory with `sessionIdKey` bound to the Chat Trigger's auto-generated `sessionId`, 20-message window. The webhook variant runs without persistent memory, each POST is its own session (or the caller supplies a stable `session_id` to stitch requests together).
 
 ## Credentials
 
 Three credentials must be attached before activation:
 
-1. **Firecrawl API** (HTTP Header Auth) — name it `Firecrawl API`. Header: `Authorization`, value: `Bearer fc-YOUR_KEY`. Attached to every HTTP Request node inside sub-workflows 03-10.
-2. **OpenRouter API** — attached to the `OpenRouter Chat Model` node in both main workflows. Swap the `model` field for any OpenRouter-supported LLM if you prefer.
-3. **Postgres** — the `firecrawl_agent_rw` role from `sql/01-setup.sql`. Attached to:
+1. **Firecrawl API** (HTTP Header Auth): name it `Firecrawl API`. Header: `Authorization`, value: `Bearer fc-YOUR_KEY`. Attached to every HTTP Request node inside sub-workflows 03-10.
+2. **OpenRouter API**: attached to the `OpenRouter Chat Model` node in both main workflows. Swap the `model` field for any OpenRouter-supported LLM if you prefer.
+3. **Postgres**: the `firecrawl_agent_rw` role from `sql/01-setup.sql`. Attached to:
    - The Postgres Chat Memory node in both main workflows
    - Every Postgres node inside sub-workflows 03, 04, 05, 06, 07, 08, 09, 10, 11
 
 ## Design decisions
 
-**Why hardcoded sub-workflow IDs in the main workflow?** The catalog convention. `toolWorkflow` references use `mode: "id"` with 16-char IDs chosen at author time. On import, n8n sometimes preserves these IDs and sometimes assigns new ones — the README explicitly tells users to re-select each sub-workflow from the tool dropdown after importing. This is the same post-import fix-up step required by the Supabase and Power BI templates.
+**Why hardcoded sub-workflow IDs in the main workflow?** The catalog convention. `toolWorkflow` references use `mode: "id"` with 16-char IDs chosen at author time. On import, n8n sometimes preserves these IDs and sometimes assigns new ones, the README explicitly tells users to re-select each sub-workflow from the tool dropdown after importing. This is the same post-import fix-up step required by the Supabase and Power BI templates.
 
 **Why HTTP Request instead of a Firecrawl community node?** Portability. The community node (`n8n-nodes-firecrawl`) isn't installed on self-hosted instances by default and won't work on n8n Cloud restricted tiers. Direct HTTP Request + HTTP Header Auth credential runs anywhere.
 
@@ -176,10 +176,10 @@ Three credentials must be attached before activation:
 - **Extract (3 URLs with schema):** ~30-60s (LLM-backed on Firecrawl's side)
 - **Full research turn (search + map + batch):** ~60-120s + LLM inference time (~10-20s for Claude Sonnet)
 
-Firecrawl's concurrency cap on the Hobby/free tier is 5 browsers — if `batch_scrape` is launched with 25 URLs, Firecrawl serializes internally. Paid tiers raise this.
+Firecrawl's concurrency cap on the Hobby/free tier is 5 browsers, if `batch_scrape` is launched with 25 URLs, Firecrawl serializes internally. Paid tiers raise this.
 
 ## What's explicitly out of scope
 
-- **RAG ingestion** — not shipped. A companion workflow that feeds research findings into Supabase pgvector or Pinecone is a reasonable extension but lives in the roadmap.
-- **Scheduled monitoring** — the existing Supabase template's `05-briefing-morning.json` shows the pattern; port it if you want daily-digest versions.
-- **Full-text JSON Schema validator** — the extract sub does type + required-field checks but not deep format validation. Good enough for 95% of LLM output.
+- **RAG ingestion**: not shipped. A companion workflow that feeds research findings into Supabase pgvector or Pinecone is a reasonable extension but lives in the roadmap.
+- **Scheduled monitoring**: the existing Supabase template's `05-briefing-morning.json` shows the pattern; port it if you want daily-digest versions.
+- **Full-text JSON Schema validator**: the extract sub does type + required-field checks but not deep format validation. Good enough for 95% of LLM output.

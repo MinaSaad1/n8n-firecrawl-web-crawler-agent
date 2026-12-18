@@ -1,6 +1,6 @@
 # Credit Management
 
-The differentiator of this template. Most n8n + Firecrawl workflows have no visibility into credit burn — you only find out you've blown through your allocation when Firecrawl starts returning 429s. This template ships with per-session, per-operation credit tracking baked in.
+The differentiator of this template. Most n8n + Firecrawl workflows have no visibility into credit burn, you only find out you've blown through your allocation when Firecrawl starts returning 429s. This template ships with per-session, per-operation credit tracking baked in.
 
 ## Firecrawl pricing cheat sheet
 
@@ -16,7 +16,7 @@ The differentiator of this template. Most n8n + Firecrawl workflows have no visi
 | `sandbox/create` | ~1 | Per session |
 | `sandbox/execute` | ~1 | Per execution |
 
-Updated for Firecrawl v2 pricing as of April 2026. The authoritative source is [firecrawl.dev/pricing](https://firecrawl.dev/pricing) — verify before making decisions.
+Updated for Firecrawl v2 pricing as of April 2026. The authoritative source is [firecrawl.dev/pricing](https://firecrawl.dev/pricing), verify before making decisions.
 
 ## How this template tracks credits
 
@@ -62,7 +62,7 @@ The agent calls `check_credits` as a tool. It returns a summary the LLM can reas
 }
 ```
 
-The `advice` field is deliberately human-readable so the agent can lift it verbatim into its final Observations section ("Used 17 Firecrawl credits this turn — budget is healthy").
+The `advice` field is deliberately human-readable so the agent can lift it verbatim into its final Observations section ("Used 17 Firecrawl credits this turn, budget is healthy").
 
 ## The 24h scrape cache
 
@@ -95,7 +95,7 @@ DELETE FROM public.firecrawl_scrape_cache WHERE url = 'https://...';
 TRUNCATE public.firecrawl_scrape_cache;
 ```
 
-The agent can also bypass the cache per-call by passing `force_refresh: true` to `scrape_url` — the system prompt tells it to only do this when the user asks for fresh data.
+The agent can also bypass the cache per-call by passing `force_refresh: true` to `scrape_url`, the system prompt tells it to only do this when the user asks for fresh data.
 
 ## Optimization patterns
 
@@ -116,7 +116,7 @@ Agent:
   1. map_site('firecrawl.dev')                                  ← 1 credit, returns 87 URLs
   2. think('filter to pricing + docs + landing')
   3. batch_scrape([pricing, docs, landing])                     ← 3 credits
-  Total: 4 credits (vs 50) — same or better answer
+  Total: 4 credits (vs 50): same or better answer
 ```
 
 ### Pattern 2: Per-session soft cap
@@ -186,10 +186,10 @@ Forward these to Grafana/Metabase/Looker if you want dashboards.
 
 ## Troubleshooting
 
-**"The agent keeps hitting my credit cap."** Raise it: pass a higher `credit_cap` on the webhook or change the default in the `check_credits` sub-workflow's Prep Input node. Also check `v_firecrawl_session_spend` to see which operation is dominating — if `crawl` is the culprit, tighten the system prompt to prefer map + batch_scrape.
+**"The agent keeps hitting my credit cap."** Raise it: pass a higher `credit_cap` on the webhook or change the default in the `check_credits` sub-workflow's Prep Input node. Also check `v_firecrawl_session_spend` to see which operation is dominating, if `crawl` is the culprit, tighten the system prompt to prefer map + batch_scrape.
 
-**"The cache isn't hitting for URLs I know were scraped."** Check the URL normalization — the cache key is SHA-256 of the *lowercased* URL. Trailing slashes matter: `firecrawl.dev/pricing` and `firecrawl.dev/pricing/` hash to different keys. If this matters for your use case, add URL canonicalization to the `Prep + Hash URL` Code node.
+**"The cache isn't hitting for URLs I know were scraped."** Check the URL normalization, the cache key is SHA-256 of the *lowercased* URL. Trailing slashes matter: `firecrawl.dev/pricing` and `firecrawl.dev/pricing/` hash to different keys. If this matters for your use case, add URL canonicalization to the `Prep + Hash URL` Code node.
 
-**"Ledger rows aren't being written."** Verify the Postgres credential attached to each sub-workflow's Postgres nodes has INSERT on `firecrawl_credit_ledger`. `sql/01-setup.sql` grants this to `firecrawl_agent_rw` — if you're using a different role, add the grant manually.
+**"Ledger rows aren't being written."** Verify the Postgres credential attached to each sub-workflow's Postgres nodes has INSERT on `firecrawl_credit_ledger`. `sql/01-setup.sql` grants this to `firecrawl_agent_rw`, if you're using a different role, add the grant manually.
 
-**"check_credits returns 0 even after calls."** Check that the main workflow's tool definitions pass `session_id` correctly. The `{{ $('When chat message received').item.json.sessionId }}` expression fails silently if the chat trigger doesn't produce a sessionId — verify by inspecting a recent execution in the n8n Executions panel.
+**"check_credits returns 0 even after calls."** Check that the main workflow's tool definitions pass `session_id` correctly. The `{{ $('When chat message received').item.json.sessionId }}` expression fails silently if the chat trigger doesn't produce a sessionId, verify by inspecting a recent execution in the n8n Executions panel.

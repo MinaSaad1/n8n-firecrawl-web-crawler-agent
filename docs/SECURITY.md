@@ -1,6 +1,6 @@
 # Security
 
-Applies the catalog's layered defense model (see [docs/security-framework.md](../../docs/security-framework.md)) to a web-crawler agent. Scraping the open web is fundamentally different from querying your own data, so Layer 3 (data-source RLS) is replaced with a domain allowlist + robots.txt respect, and Layer 5 (PII masking) covers output-side scrubbing instead of column-level masks.
+Applies the catalog's layered defense model (see [docs/security-framework.md](https://github.com/MinaSaad1/n8n-ai-agents/blob/main/docs/security-framework.md)) to a web-crawler agent. Scraping the open web is fundamentally different from querying your own data, so Layer 3 (data-source RLS) is replaced with a domain allowlist + robots.txt respect, and Layer 5 (PII masking) covers output-side scrubbing instead of column-level masks.
 
 | # | Layer | Default state | What enforces it |
 |---|---|---|---|
@@ -15,7 +15,7 @@ Applies the catalog's layered defense model (see [docs/security-framework.md](..
 | 9 | Cost caps | On | `maxIterations: 12`, per-operation URL/page caps, session credit cap |
 | 10 | Memory hygiene | Manual | Nightly cleanup SQL documented below |
 
-## Layer 1 — Authentication
+## Layer 1: Authentication
 
 **Chat trigger (default):** `public: true`. Anyone with the URL can chat. Fine for personal use and demos; not fine for anything with a sensitive credit budget.
 
@@ -27,13 +27,13 @@ Applies the catalog's layered defense model (see [docs/security-framework.md](..
 
 **Webhook:** Default is unauthenticated. Enable `Header Auth` on the webhook node (n8n UI → webhook node → Authentication → Header Auth) with a shared secret. For public deployments put the webhook behind an API gateway (Cloudflare Worker, AWS API Gateway, Vercel edge fn) and enforce rate limits + IP allowlists at the edge.
 
-## Layer 2 — Identity passthrough
+## Layer 2: Identity passthrough
 
 Every tool call injects the caller's `sessionId` (chat) or request-provided `session_id` (webhook) as a parameter. Every sub-workflow logs that session_id to the ledger. Result: you can always answer "which session burned those 300 credits?" by querying `firecrawl_credit_ledger GROUP BY session_id`.
 
 The webhook workflow auto-generates `session_id` per request if the caller omits it. Callers who want conversation-scoped ledger aggregation must supply a stable `session_id`.
 
-## Layer 3 — Data-source scoping (domain allowlist + robots.txt)
+## Layer 3: Data-source scoping (domain allowlist + robots.txt)
 
 **Domain allowlist (optional):** `firecrawl_allowed_domains` table. If it has any rows, `scrape_url` refuses to fetch URLs whose hostname doesn't match. If the table is empty, all domains are allowed. Check is done in `03-sub-scrape-cached.json` (`Check Allowlist` → `Allowlist Guard` nodes).
 
@@ -47,11 +47,11 @@ INSERT INTO public.firecrawl_allowed_domains (domain, reason, added_by) VALUES
 ON CONFLICT (domain) DO NOTHING;
 ```
 
-Note: the allowlist is currently applied only in `scrape_url`. For full enforcement, extend `batch_scrape` and `crawl_site` sub-workflows with the same guard — the pattern copies directly.
+Note: the allowlist is currently applied only in `scrape_url`. For full enforcement, extend `batch_scrape` and `crawl_site` sub-workflows with the same guard, the pattern copies directly.
 
 **robots.txt:** Firecrawl respects `robots.txt` server-side and returns errors on disallowed URLs. The agent is instructed in the system prompt to surface any "blocked" error to the user rather than attempt alternative extractions.
 
-## Layer 4 — Scoped Postgres role
+## Layer 4: Scoped Postgres role
 
 `sql/01-setup.sql` creates `firecrawl_agent_rw` with grants limited to:
 
@@ -61,18 +61,18 @@ Note: the allowlist is currently applied only in `scrape_url`. For full enforcem
 - `SELECT` on `firecrawl_allowed_domains`
 - `SELECT / INSERT` on `firecrawl_sources`
 
-No access to `pg_catalog`, no access to any other application schemas, no DDL rights. The agent cannot escalate privilege even if the LLM produced a destructive query — there's no `run_sql` tool in this template.
+No access to `pg_catalog`, no access to any other application schemas, no DDL rights. The agent cannot escalate privilege even if the LLM produced a destructive query, there's no `run_sql` tool in this template.
 
 **Secret rotation:** To rotate the role password: `ALTER ROLE firecrawl_agent_rw PASSWORD 'new_password';` then update the Postgres credential in n8n UI. No workflow changes needed.
 
-## Layer 5 — PII masking (opt-in)
+## Layer 5: PII masking (opt-in)
 
-Scraped content frequently contains emails, phone numbers, and other PII. Default behavior leaves content unmodified — if you're scraping a public corporate homepage, you want `contact@company.com` visible.
+Scraped content frequently contains emails, phone numbers, and other PII. Default behavior leaves content unmodified, if you're scraping a public corporate homepage, you want `contact@company.com` visible.
 
 **Opt-in strict mode:** Add a Code node between `Call Firecrawl Scrape` and `Shape Response` in `03-sub-scrape-cached.json` (and equivalent position in batch/crawl subs):
 
 ```js
-// PII scrubber — insert before Shape Response
+// PII scrubber: insert before Shape Response
 const input = $input.first().json;
 const scrub = (text) => (text || '')
   .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b/g, '[redacted-email]')
@@ -84,7 +84,7 @@ return [{ json: input }];
 
 Document this choice in a SECURITY.md section for your deployment so downstream users know the data has been scrubbed.
 
-## Layer 6 — Query guards
+## Layer 6: Query guards
 
 Input validation in every sub-workflow's `Prep` Code node:
 
@@ -108,33 +108,33 @@ Example clamps:
 
 These are the ceiling, not the default. The agent is instructed in the system prompt to use tighter values whenever possible.
 
-## Layer 7 — Audit + rate limiting
+## Layer 7: Audit + rate limiting
 
 Every Firecrawl call writes one row to `firecrawl_credit_ledger` with:
 
 - `session_id`
-- `execution_id` (n8n's internal id — useful for tracing in the Executions panel)
+- `execution_id` (n8n's internal id: useful for tracing in the Executions panel)
 - `operation` (`scrape`, `search`, `map`, `crawl`, `batch_scrape`, `extract`, `autopilot`, `sandbox_*`)
 - `credits_used`
 - `url` (if single-URL ops)
 - `status` (`ok` | `partial` | `error`)
 - `error_message` (when status != ok)
-- `metadata` (JSONB — full request metadata)
+- `metadata` (JSONB: full request metadata)
 - `created_at`
 
 **Rate limiting:** Implemented as a per-session credit cap (default 500, configurable per request via the webhook's `credit_cap` param). The `check_credits` tool returns `over_budget` and `near_cap` flags; the system prompt instructs the agent to stop tool calls and summarize when either fires.
 
 **Not implemented (gaps for operators to close):**
 
-- Hard rate limits (n requests per minute per IP) — add at the API gateway layer
-- Global daily cap across sessions — add via a scheduled workflow that checks sum-of-ledger for the last 24h and activates a feature flag
-- Alerting on credit burn rate — forward `firecrawl_credit_ledger` to Grafana/Datadog
+- Hard rate limits (n requests per minute per IP), add at the API gateway layer
+- Global daily cap across sessions: add via a scheduled workflow that checks sum-of-ledger for the last 24h and activates a feature flag
+- Alerting on credit burn rate: forward `firecrawl_credit_ledger` to Grafana/Datadog
 
-## Layer 8 — Output filter
+## Layer 8: Output filter
 
 Scraped markdown can contain malicious URLs (`javascript:`, `data:text/html,...`). If your chat UI renders the agent's response with an inline markdown renderer, those URLs become XSS vectors.
 
-**Default output filter** — applied in `Shape Response` of each scrape sub:
+**Default output filter**: applied in `Shape Response` of each scrape sub:
 
 - Markdown capped at 50K chars (scrape) / 12K chars per page (crawl) / 10K per page (batch)
 - Links array capped at 200 entries
@@ -142,22 +142,22 @@ Scraped markdown can contain malicious URLs (`javascript:`, `data:text/html,...`
 
 **Add in production:** a Code node that runs after the agent's final response, scanning for `javascript:` / `data:` URL schemes and replacing with `[blocked-url]`. The n8n chat widget does sanitize markdown, but if you're piping the agent's output to another system, scrub at the boundary.
 
-## Layer 9 — Cost caps
+## Layer 9: Cost caps
 
 Three defensive layers, in order of trust:
 
-1. **Firecrawl's own account cap** — set a hard cap on your Firecrawl account. If the agent burns through everything, Firecrawl stops billing.
-2. **Per-operation hard caps** — enforced in Code nodes (see Layer 6 table). The LLM cannot override.
-3. **Per-session credit cap** — soft cap enforced cooperatively by the agent via `check_credits`. Default 500, overridable per webhook request.
+1. **Firecrawl's own account cap**: set a hard cap on your Firecrawl account. If the agent burns through everything, Firecrawl stops billing.
+2. **Per-operation hard caps**: enforced in Code nodes (see Layer 6 table). The LLM cannot override.
+3. **Per-session credit cap**: soft cap enforced cooperatively by the agent via `check_credits`. Default 500, overridable per webhook request.
 
 **LangChain limits:**
 
-- `maxIterations: 12` — the agent cannot make more than 12 tool calls in one turn
-- Memory window 20 messages — older context is dropped, reducing token cost
+- `maxIterations: 12`: the agent cannot make more than 12 tool calls in one turn
+- Memory window 20 messages: older context is dropped, reducing token cost
 
 **Firecrawl concurrency:** Hobby tier = 5 concurrent browsers. If your `batch_scrape` submits 25 URLs, Firecrawl serializes; this is a rate limit, not a cost increase.
 
-## Layer 10 — Memory hygiene
+## Layer 10: Memory hygiene
 
 Two things accumulate without bound and must be cleaned periodically:
 
@@ -201,7 +201,7 @@ Wire these into a cron (`pg_cron`, n8n Schedule Trigger, or a system cron runnin
 
 ## What is deliberately NOT in scope
 
-- **Full JWT validation library** — template documents the pattern but doesn't ship a validator.
-- **Multi-tenant isolation** — sessions are isolated via `sessionId` but there's no per-user quota. For multi-tenant production use, add a `users` table and quota-per-user at Layer 7.
-- **Automated secret rotation** — documented manually.
-- **SIEM integration** — `firecrawl_credit_ledger` is the feed; forwarding is up to you.
+- **Full JWT validation library**: template documents the pattern but doesn't ship a validator.
+- **Multi-tenant isolation**: sessions are isolated via `sessionId` but there's no per-user quota. For multi-tenant production use, add a `users` table and quota-per-user at Layer 7.
+- **Automated secret rotation**: documented manually.
+- **SIEM integration**: `firecrawl_credit_ledger` is the feed; forwarding is up to you.
