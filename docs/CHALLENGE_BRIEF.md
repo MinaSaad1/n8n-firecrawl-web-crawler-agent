@@ -36,7 +36,7 @@ That's why they come to you for help.
 
 You open your inbox, take a sip of your coffee and start reading through the briefs.
 
-#### Case 1: Aisha — Package evaluator
+#### Case 1: Aisha, Package evaluator
 
 ![](https://n8n.notion.site/image/attachment%3Af155d00d-3ed4-482c-8560-fe88f17759ca%3Aimage.png?table=block&id=32e5b6e0-c94f-8022-a7b2-f2ca06b25879&spaceId=d147bfac-0bab-4c58-884f-f45c5f5a13e8&width=1670&userId=&cache=v2)
 
@@ -58,7 +58,7 @@ She asks you to build a system that can automatically evaluate new libraries on 
 | --- | --- | --- |
 | Aisha | Every new package request requires the same manual research across scattered sources. Gathering the data is tedious and doesn't scale. | Get a structured snapshot of the library ready to share instantly with the team on Slack. |
 
-#### Case 2: Daniel — Job Scout Hunter
+#### Case 2: Daniel, Job Scout Hunter
 
 ![](https://n8n.notion.site/image/attachment%3A08da2e4f-8337-4da0-8ce7-e9eb20e8d7e4%3ADANIEL.png?table=block&id=32e5b6e0-c94f-80b5-a85d-ec0f8e81ec6a&spaceId=d147bfac-0bab-4c58-884f-f45c5f5a13e8&width=1670&userId=&cache=v2)
 
@@ -82,7 +82,7 @@ He asks you to build a system that automatically finds new, relevant career oppo
 | --- | --- | --- |
 | Daniel | Finding relevant roles takes too long, and the delay kills his chances before he even applies. | A weekly briefing of new remote backend roles matching his stack, enriched with company context, salary range, and listing age. Only roles from the last seven days, delivered every Monday morning in email. |
 
-#### Case 3: Marco — Local Lead Enrichment
+#### Case 3: Marco, Local Lead Enrichment
 
 ![](https://n8n.notion.site/image/attachment%3Ab89e95b1-85eb-4ea3-86ec-fdc3454127a1%3AMARCO.png?table=block&id=32e5b6e0-c94f-80ca-bf65-c60426df03e6&spaceId=d147bfac-0bab-4c58-884f-f45c5f5a13e8&width=1670&userId=&cache=v2)
 
@@ -106,7 +106,7 @@ So he can focus on what actually drives his business: closing deals.
 
 |  | Problem | Goal |
 | --- | --- | --- |
-| Marco | Finding businesses with bad websites and qualifying them as leads are two separate jobs, and he's doing both by hand. Every single week. | An agent that runs weekly, discovers local businesses with outdated or missing websites, and adds them to his database — enriched with website quality signals, reviews, and contact info. |
+| Marco | Finding businesses with bad websites and qualifying them as leads are two separate jobs, and he's doing both by hand. Every single week. | An agent that runs weekly, discovers local businesses with outdated or missing websites, and adds them to his database, enriched with website quality signals, reviews, and contact info. |
 
 ### What we want you to build
 
