@@ -38,11 +38,11 @@ Before recording:
 
 **Action:** click Manual Trigger → Execute Workflow.
 
-> "While it's running, let me show you what's actually happening. The agent discovers candidates with `search_web`, that's cheap, 2 credits per 10 results. It uses `think` to filter them against Marco's criteria: 4-star minimum, 20+ reviews. Then it `batch_scrape`s the websites, one call, up to 25 URLs in parallel, way cheaper than looping. Then `extract_data` pulls the structured signals: HTTPS, mobile viewport, copyright year, detected CMS, design era. All in one Firecrawl call with a JSON Schema for validation."
+> "While it's running, let me show you what's actually happening. The agent discovers candidates with `search_web`. That's cheap, 2 credits per 10 results. It uses `think` to filter them against Marco's criteria: 4-star minimum, 20+ reviews. Then it `batch_scrape`s the websites: one call, up to 25 URLs in parallel, way cheaper than looping. Then `extract_data` pulls the structured signals: HTTPS, mobile viewport, copyright year, detected CMS, design era. All in one Firecrawl call with a JSON Schema for validation."
 
 **Screen:** Executions panel showing the agent node expanding. Point to the tool-call cascade as it happens.
 
-> "And, this is the part other Firecrawl agents don't have, it's calling `check_credits` mid-run. That's a pure Postgres aggregate. Zero Firecrawl credits. The agent knows exactly how much of its budget it's burned, and it stops itself if it hits 80%."
+> "And this is the part other Firecrawl agents don't have: it's calling `check_credits` mid-run. That's a pure Postgres aggregate. Zero Firecrawl credits. The agent knows exactly how much of its budget it's burned, and it stops itself if it hits 80%."
 
 **Screen:** click on a `check_credits` tool call output, show the response:
 
@@ -73,7 +73,7 @@ ORDER BY lead_score DESC, discovered_at DESC
 LIMIT 5;
 ```
 
-> "Here's what just got written. Five leads, all scored 4 or 5. Every row has a personalized pain-point hook already generated. The agent isn't just surfacing data, it's writing the opener Marco will use to start the conversation."
+> "Here's what just got written. Five leads, all scored 4 or 5. Every row has a personalized pain-point hook already generated. The agent isn't just surfacing data. It's writing the opener Marco will use to start the conversation."
 
 **Screen:** scroll right to show the `pitch_email_draft` column.
 
@@ -85,7 +85,7 @@ LIMIT 5;
 
 > "Now watch."
 
-**Screen:** switch to Gmail inbox. A new email titled "🎯 Marco's Monday leads, 5 new in Boston, MA" appears.
+**Screen:** switch to Gmail inbox. A new email titled "🎯 Marco's Monday leads: 5 new in Boston, MA" appears.
 
 **Action:** open the email.
 
@@ -107,7 +107,7 @@ SELECT * FROM v_marco_weekly_summary LIMIT 3;
 
 Show the rollup row for this week.
 
-> "Everything's logged. Weekly rollups in one view, per-session credit spend in the ledger table, run status in `marco_runs`. Marco's never surprised by his bill and never has to trust the agent blindly, every tool call is traceable back to a Postgres row."
+> "Everything's logged. Weekly rollups in one view, per-session credit spend in the ledger table, run status in `marco_runs`. Marco's never surprised by his bill and never has to trust the agent blindly. Every tool call is traceable back to a Postgres row."
 
 **Screen:** back to the workflow canvas, zoomed out so the whole solution is visible.
 
@@ -129,7 +129,7 @@ Edit Set Config → set `credit_cap` to 30. Run. The agent will call `check_cred
 
 ## Narration style notes
 
-- Stay concrete. Never say "intelligent" or "powerful", show the SQL row, show the email.
+- Stay concrete. Never say "intelligent" or "powerful". Show the SQL row. Show the email.
 - Use present tense for what's happening on screen ("it's calling check_credits"), past tense for what just finished ("the agent wrote this email").
 - Avoid the words "just", "simply", "basically". Judges notice filler.
 - End on the specific time savings: "a full day → 20 minutes".
@@ -146,4 +146,4 @@ Edit Set Config → set `credit_cap` to 30. Run. The agent will call `check_cred
 | Closing | 0:15 |
 | **Total** | **~3:00** |
 
-If you're over 3 minutes, cut the Act 3 database reveal, the email digest in Act 4 is strictly more impactful.
+If you're over 3 minutes, cut the Act 3 database reveal. The email digest in Act 4 is strictly more impactful.

@@ -4,7 +4,7 @@ The challenge brief ([CHALLENGE_BRIEF.md](CHALLENGE_BRIEF.md)) presents three sc
 
 **This repo's submission targets Marco (Case 3, Advanced).** See [MARCO_CASE.md](MARCO_CASE.md) for the shipped workflow + full submission writeup.
 
-This document keeps Aisha and Daniel as **reference patterns** for readers who want to adapt the same sub-workflow substrate to the other cases. They're *not shipped* as standalone workflows, only Marco is. But the patterns below are concrete enough to implement in an afternoon using the existing 9 sub-workflows.
+This document keeps Aisha and Daniel as **reference patterns** for readers who want to adapt the same sub-workflow substrate to the other cases. They're *not shipped* as standalone workflows. Only Marco is. But the patterns below are concrete enough to implement in an afternoon using the existing 9 sub-workflows.
 
 ---
 
@@ -62,8 +62,8 @@ Create `workflows/13-case-aisha-package-eval.json` (not in this repo) mirroring 
 - **Enrichment depth:** npm + GitHub + vuln + alternatives + bundle size in one agent turn
 - **Smart orchestration:** search → parallel batch scrape → extract with schema, cost-ordered, right tool each step
 - **Output quality:** Slack-ready blocks with verdict chip ("Trial" badge in green) + readable sections
-- **Solution fit:** directly answers "should we adopt this?", team lead acts without further research
-- **Creativity:** the alternatives comparison with tradeoffs is the unexpected twist, most package scrapers stop at one library
+- **Solution fit:** directly answers "should we adopt this?" so the team lead can act without further research
+- **Creativity:** the alternatives comparison with tradeoffs is the unexpected twist. Most package scrapers stop at one library
 
 ### Effort estimate
 
@@ -121,7 +121,7 @@ Create `workflows/14-case-daniel-job-scout.json` (not in this repo) mirroring th
 - **Smart orchestration:** cheap `search_web` + `map_site` first, `batch_scrape` for content, premium `extract_data` for company signals, cost cascade identical to Marco
 - **Output quality:** HTML digest sortable by fit score, each card shows age + salary prominently (the two signals that matter most)
 - **Solution fit:** Monday morning delivery per the brief, 7-day freshness window, fit score matches Daniel's stack
-- **Creativity:** listing-age ranking tied to applicant-pool size inference, gives Daniel the "be faster than everyone else" edge he asked about
+- **Creativity:** listing-age ranking tied to applicant-pool size inference, which gives Daniel the "be faster than everyone else" edge he asked about
 
 ### Effort estimate
 
@@ -145,8 +145,8 @@ That's the value of building on this substrate: the hard infrastructure work is 
 
 ## Why one case beats three
 
-The challenge rubric scores each submission against a specific client's problem. Building all three cases at once means every one of them is shallow, each client's pitch email or Slack block or company enrichment would be a generic template rather than a case-specific polish.
+The challenge rubric scores each submission against a specific client's problem. Building all three cases at once means every one of them is shallow. Each client's pitch email or Slack block or company enrichment would be a generic template rather than a case-specific polish.
 
-**Marco's submission goes deep**: the composite `lead_score` formula, the pitch email drafting, the before-screenshot capture, the weekly rollup view, the CRM field stubs, these are the "additional value the client didn't think to ask for" that moves Solution fit from 3 to 5.
+**Marco's submission goes deep**: the composite `lead_score` formula, the pitch email drafting, the before-screenshot capture, the weekly rollup view, the CRM field stubs. These are the "additional value the client didn't think to ask for" that moves Solution fit from 3 to 5.
 
 The path to 5/5 is always the same: pick one, go deep. This repo does that for Marco.

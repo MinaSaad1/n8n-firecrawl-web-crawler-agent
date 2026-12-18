@@ -47,7 +47,7 @@ INSERT INTO public.firecrawl_allowed_domains (domain, reason, added_by) VALUES
 ON CONFLICT (domain) DO NOTHING;
 ```
 
-Note: the allowlist is currently applied only in `scrape_url`. For full enforcement, extend `batch_scrape` and `crawl_site` sub-workflows with the same guard, the pattern copies directly.
+Note: the allowlist is currently applied only in `scrape_url`. For full enforcement, extend `batch_scrape` and `crawl_site` sub-workflows with the same guard. The pattern copies directly.
 
 **robots.txt:** Firecrawl respects `robots.txt` server-side and returns errors on disallowed URLs. The agent is instructed in the system prompt to surface any "blocked" error to the user rather than attempt alternative extractions.
 
@@ -61,13 +61,13 @@ Note: the allowlist is currently applied only in `scrape_url`. For full enforcem
 - `SELECT` on `firecrawl_allowed_domains`
 - `SELECT / INSERT` on `firecrawl_sources`
 
-No access to `pg_catalog`, no access to any other application schemas, no DDL rights. The agent cannot escalate privilege even if the LLM produced a destructive query, there's no `run_sql` tool in this template.
+No access to `pg_catalog`, no access to any other application schemas, no DDL rights. The agent cannot escalate privilege even if the LLM produced a destructive query. There's no `run_sql` tool in this template.
 
 **Secret rotation:** To rotate the role password: `ALTER ROLE firecrawl_agent_rw PASSWORD 'new_password';` then update the Postgres credential in n8n UI. No workflow changes needed.
 
 ## Layer 5: PII masking (opt-in)
 
-Scraped content frequently contains emails, phone numbers, and other PII. Default behavior leaves content unmodified, if you're scraping a public corporate homepage, you want `contact@company.com` visible.
+Scraped content frequently contains emails, phone numbers, and other PII. Default behavior leaves content unmodified. If you're scraping a public corporate homepage, you want `contact@company.com` visible.
 
 **Opt-in strict mode:** Add a Code node between `Call Firecrawl Scrape` and `Shape Response` in `03-sub-scrape-cached.json` (and equivalent position in batch/crawl subs):
 
@@ -126,7 +126,7 @@ Every Firecrawl call writes one row to `firecrawl_credit_ledger` with:
 
 **Not implemented (gaps for operators to close):**
 
-- Hard rate limits (n requests per minute per IP), add at the API gateway layer
+- Hard rate limits (n requests per minute per IP): add at the API gateway layer
 - Global daily cap across sessions: add via a scheduled workflow that checks sum-of-ledger for the last 24h and activates a feature flag
 - Alerting on credit burn rate: forward `firecrawl_credit_ledger` to Grafana/Datadog
 

@@ -142,11 +142,11 @@ In n8n → Workflows → Import from File. **Subs first, main last:**
 1. `workflows/03-sub-scrape-cached.json` through `workflows/11-sub-credit-ledger.json` (9 sub-workflows)
 2. `workflows/12-case-marco-lead-hunter.json` ← **the Case 3 submission**
 
-**Optional, native Firecrawl node variant:** `workflows/03b-sub-scrape-native-firecrawl.json` is a drop-in alternative to `03-sub-scrape-cached.json` that uses the native Firecrawl node (n8n Cloud integration or the `n8n-nodes-firecrawl` community node) instead of HTTP Request. On n8n Cloud this also gets you the 100K-credit partnership via one-click Connect. To use it: import the file, then in the `scrape_url` tool node of `12-case-marco-lead-hunter` change the workflow dropdown from the HTTP variant to this one. Cache logic is skipped in the native variant, the point is to demo defensibly-native Firecrawl usage.
+**Optional, native Firecrawl node variant:** `workflows/03b-sub-scrape-native-firecrawl.json` is a drop-in alternative to `03-sub-scrape-cached.json` that uses the native Firecrawl node (n8n Cloud integration or the `n8n-nodes-firecrawl` community node) instead of HTTP Request. On n8n Cloud this also gets you the 100K-credit partnership via one-click Connect. To use it: import the file, then in the `scrape_url` tool node of `12-case-marco-lead-hunter` change the workflow dropdown from the HTTP variant to this one. Cache logic is skipped in the native variant. The point is to demo defensibly-native Firecrawl usage.
 
-The repo also ships `01-main-firecrawl-agent.json` and `02-webhook-firecrawl-agent.json`, those are a generic conversational variant of the same toolset. Not part of the challenge submission; keep or discard as you wish.
+The repo also ships `01-main-firecrawl-agent.json` and `02-webhook-firecrawl-agent.json`. Those are a generic conversational variant of the same toolset. Not part of the challenge submission; keep or discard as you wish.
 
-After importing the Marco workflow, open it and re-link each of the 9 tool nodes to the matching sub-workflow (n8n assigns fresh IDs on import, the JSON references are placeholders).
+After importing the Marco workflow, open it and re-link each of the 9 tool nodes to the matching sub-workflow (n8n assigns fresh IDs on import, so the JSON references are placeholders).
 
 ### 3. Create credentials
 
@@ -231,7 +231,7 @@ Along with the Marco submission, the repo includes two **optional** generic-purp
 - `01-main-firecrawl-agent.json`: Chat Trigger, conversational UX, citation-first research output
 - `02-webhook-firecrawl-agent.json`: POST webhook, structured JSON output (optional caller-supplied schema)
 
-These aren't part of the challenge submission, they're companion infrastructure demonstrating that the sub-workflow substrate is reusable for different UX surfaces. Feel free to ignore them for judging.
+These aren't part of the challenge submission. They're companion infrastructure demonstrating that the sub-workflow substrate is reusable for different UX surfaces. Feel free to ignore them for judging.
 
 ## Troubleshooting
 
@@ -241,7 +241,7 @@ These aren't part of the challenge submission, they're companion infrastructure 
 | "Node does not have any credentials set" | You imported JSON but forgot to attach a credential on a sub-workflow HTTP/Postgres node. Open the sub and attach |
 | Tool workflow refs show "workflow not found" | After import, open each of the 9 tool nodes in `12-case-marco-lead-hunter` and re-select the sub from the dropdown |
 | `check_credits` returns 0 after tool calls | Verify the Postgres role `firecrawl_agent_rw` has INSERT on `firecrawl_credit_ledger` (included in `01-setup.sql`) |
-| Agent returns prose instead of JSON | The strict-JSON instruction in the system prompt failed. Check the user message, it may be appending extra instructions. Lower temperature to 0.15 |
+| Agent returns prose instead of JSON | The strict-JSON instruction in the system prompt failed. Check the user message: it may be appending extra instructions. Lower temperature to 0.15 |
 | Parse + Split Leads throws "Missing leads[] array" | Agent output didn't include the expected schema root. Re-run with a cleaner Set Config (maybe fewer categories) |
 | Supabase SSL handshake error | Enable "Ignore SSL Issues (Insecure)" in the Postgres credential |
 | Firecrawl 429 rate limit | Reduce concurrent tool calls, tighten `max_leads_per_category` |
@@ -252,11 +252,11 @@ See [docs/SECURITY.md](docs/SECURITY.md) for the full 10-layer defense model. Fo
 
 - **Schedule Trigger is unauthenticated**: anyone with workflow canvas access can modify the schedule. Restrict n8n admin access in production.
 - **Gmail credential has SEND rights**: rotate on schedule, use a dedicated service account
-- **Postgres role is write-capable** on `marco_leads`, scope justified because the workflow must insert/update; locked down to this table only via grants
+- **Postgres role is write-capable** on `marco_leads`. The scope is justified because the workflow must insert/update; locked down to this table only via grants
 
 ## License
 
-MIT: see [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).
 
 ## Credits
 

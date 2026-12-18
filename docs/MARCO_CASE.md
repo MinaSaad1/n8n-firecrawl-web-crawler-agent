@@ -79,7 +79,7 @@ Per category:
   8. check_credits  →  final budget record
 ```
 
-This is "right tool for each job", cheap discovery, targeted scrape, batched extraction. The system prompt explicitly forbids `crawl_site` (blind crawling) because it would burn credits on pages that don't help qualify a lead.
+This is "right tool for each job": cheap discovery, targeted scrape, batched extraction. The system prompt explicitly forbids `crawl_site` (blind crawling) because it would burn credits on pages that don't help qualify a lead.
 
 The agent's `check_credits` calls are the visible tell: it self-polices its budget and stops if `over_budget: true` fires, returning partial results with a note.
 
@@ -102,7 +102,7 @@ Hand-crafted HTML with:
 - "Also new this week" bullet list for the rest
 - Quick-contact links (mailto, current-website, phone)
 
-This isn't a dashboard Marco has to visit, it's a Monday-morning email that already contains the 5 actions he should take today.
+This isn't a dashboard Marco has to visit. It's a Monday-morning email that already contains the 5 actions he should take today.
 
 ### Solution fit → 5 (Exceptional)
 
@@ -214,7 +214,7 @@ With the email digest rendering the top 5 as cards, each with:
 > **Bright Smile Dental** (Score 5/5)
 > dentist · 247 reviews · 4.9★
 >
-> *"You've got 247 five-star Google reviews but your site still runs on WordPress 4.x with no mobile support, 60% of your patients are browsing on phones and bouncing."*
+> *"You've got 247 five-star Google reviews but your site still runs on WordPress 4.x with no mobile support, and 60% of your patients are browsing on phones and bouncing."*
 >
 > ```
 > Subject: Your 247 five-star reviews deserve a better homepage
@@ -261,4 +261,4 @@ This submission:
 - ✅ Is safe to leave running weekly (credit-capped, error-logged, deduped)
 - ✅ Delivers features Marco didn't ask for (pitch drafts + screenshots + composite scoring)
 
-The brief says "*solves the problem in a way we didn't expect*." The pitch-email draft generation is the thing most judges won't have seen in other submissions, it turns a lead-discovery tool into a complete outbound-sales starter kit.
+The brief says "*solves the problem in a way we didn't expect*." The pitch-email draft generation is the thing most judges won't have seen in other submissions. It turns a lead-discovery tool into a complete outbound-sales starter kit.
